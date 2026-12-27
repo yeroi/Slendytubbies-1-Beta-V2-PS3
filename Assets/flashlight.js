@@ -1,4 +1,4 @@
-var flashlight : GameObject;
+﻿var flashlight : GameObject;
 var switchsound : AudioClip;
 
 private var myLight : Light;
