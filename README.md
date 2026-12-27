@@ -11,7 +11,7 @@ Install **one** PS3 variant. Standard and Optimized share the same title ID. Opt
 
 Both signed links above point to **Revision 2**. Choose a file marked **-r2-** if downloading from the asset list.
 
-**Console testing** — A black screen was reported on a physical PS3 with the earlier Standard build. Startup with these Revision 2 packages is still unverified. [Previous release](https://github.com/yeroi/Slendytubbies-1-Beta-V2-PS3/releases/tag/v1.0.0).
+**Console testing** — A black screen was reported on a physical PS3 with the earlier Standard and Optimized builds. Startup with these Revision 2 packages is still unverified. [Previous release](https://github.com/yeroi/Slendytubbies-1-Beta-V2-PS3/releases/tag/v1.0.0).
 
 [All release files](https://github.com/yeroi/Slendytubbies-1-Beta-V2-PS3/releases/latest) · [Changelog](CHANGELOG.md)
 <!-- /sl-downloads -->
