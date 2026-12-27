@@ -20,6 +20,7 @@ public static class BetaBuild {
  }
  }
  public static void PS3(){
+ PlayerSettings.bundleVersion="1.0.1";
  VisualSound.Ensure();
  var so=new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
  so.FindProperty("ps3DLCConfigPath").stringValue="DLCconfig.txt";
@@ -30,6 +31,7 @@ public static class BetaBuild {
  Build("ExportOnline/SLTB00002",BuildTarget.PS3);
  }
  public static void PC(){
+ PlayerSettings.bundleVersion="1.0.1";
  PlayerSettings.defaultScreenWidth=1280;PlayerSettings.defaultScreenHeight=720;PlayerSettings.defaultIsFullScreen=false;PlayerSettings.runInBackground=true;
  Build("PC/SL1_V2.exe",BuildTarget.StandaloneWindows64);
  }

@@ -65,8 +65,11 @@ private function SetFace(tex : Texture)
         faceRenderer.materials[faceIndex].mainTexture = tex;
 }
 
+private var contactTarget : Transform;
+private var lastContact : int = -2;
 function Update()
 {
+    if (Network.isClient || Time.deltaTime <= 0.0) return;
     if (RoundBus.Active || Network.isServer) {
         thePlayer = RoundBus.Nearest(transform.position);
         if (!thePlayer) return;
@@ -76,9 +79,15 @@ function Update()
         thePlayer = playerObject.transform.root;
     }
     if (Time.deltaTime <= 0.0) return;
+    var touching : boolean = RoundBus.CanReach(transform, thePlayer);
+    if (!touching || thePlayer != contactTarget || Time.frameCount != lastContact+1) health=100.0;
+    if (touching) {
+        contactTarget=thePlayer;
+        lastContact=Time.frameCount;
+    }
     CheckIfOffScreen();
     CheckIfVisible();
-    if (isVisible) {
+    if (isVisible || touching) {
         StopEnemy();
         DeductHealth();
     } else {
@@ -89,7 +98,8 @@ function Update()
 function DeductHealth() 
 {
     // deduct health
-    health -= damage * Time.deltaTime;
+    if (lastContact == Time.frameCount)
+        health -= 300.0 * Mathf.Min(0.08,Time.deltaTime);
     SetFace(replacementTex);
     if (!RoundBus.Active && ifseesobject && !sightEffect)
         sightEffect = Network.Instantiate(ifseesobject, transform.position, transform.rotation, 1) as Transform;
@@ -100,7 +110,7 @@ function DeductHealth()
     }
     
     // check if no health left
-    if ( health <= 0.0 )
+    if ( health <= 0.0 && lastContact == Time.frameCount && RoundBus.CanReach(transform,thePlayer) )
     {
     if (RoundBus.Active || Network.isServer || Network.isClient) {
         if (!Network.isClient) RoundBus.CatchPlayer(thePlayer);
@@ -154,11 +164,20 @@ if(gos.length == 2)
     // if not too close, move
     if ( !isInRange )
     {
-       transform.LookAt( thePlayer );
-
-       GetComponent.<Rigidbody>().velocity = Vector3( 0, GetComponent.<Rigidbody>().velocity.y, 0 ); // maintain gravity
-
-       transform.position += transform.forward * speed * Time.deltaTime;
+       var toward = thePlayer.position - transform.position;
+       toward.y = 0.0;
+       var distance = toward.magnitude;
+       var body = GetComponent.<Rigidbody>();
+       if (body && !body.isKinematic) {
+           body.velocity = Vector3(0, body.velocity.y, 0);
+           body.angularVelocity = Vector3.zero;
+       }
+       if (distance > 0.001) {
+           transform.rotation = Quaternion.LookRotation(toward);
+           var remaining = Mathf.Max(0.0, distance - 1.05);
+           var step = Mathf.Min(remaining, speed * Mathf.Min(0.05, Time.deltaTime));
+           transform.position += toward.normalized * step;
+       }
     }
     else
     {
@@ -169,9 +188,14 @@ if(gos.length == 2)
 
 function StopEnemy() 
 {
-    transform.LookAt( thePlayer );
-
-    GetComponent.<Rigidbody>().velocity = Vector3.zero;
+    var flat = thePlayer.position - transform.position;
+    flat.y = 0.0;
+    if (flat.sqrMagnitude > 0.0001) transform.rotation = Quaternion.LookRotation(flat);
+    var body = GetComponent.<Rigidbody>();
+    if (body && !body.isKinematic) {
+        body.velocity = Vector3(0,body.velocity.y,0);
+        body.angularVelocity = Vector3.zero;
+    }
 }
 
 
@@ -181,7 +205,7 @@ function CheckIfVisible()
     var offset = theEnemy.position - thePlayer.position;
     var distanceSq = offset.sqrMagnitude;
     // At the original stopping distance, turning away must not grant immunity.
-    var close = distanceSq <= followDistance * followDistance;
+    var close = RoundBus.InReach(offset);
     if (!close && (isOffScreen || distanceSq > maxVisibleDistance * maxVisibleDistance ||
         Vector3.Dot(thePlayer.forward, offset.normalized) <= visibleDotRange)) return;
 
@@ -198,7 +222,7 @@ function CheckIfVisible()
 function CheckDistance() 
 {
     var sqrDist : float = (theEnemy.position - thePlayer.position).sqrMagnitude;
-    var sqrFollowDist : float = followDistance * followDistance;
+    var sqrFollowDist : float = 1.05 * 1.05;
 
     if ( sqrDist <= sqrFollowDist )
     {
