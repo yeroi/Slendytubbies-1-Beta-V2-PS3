@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 
 public class Player : MonoBehaviour
@@ -231,8 +231,10 @@ public class Player : MonoBehaviour
     [RPC] void ServerCaught(NetworkMessageInfo info){
         if(Network.isClient&&Network.connections.Length>0&&info.sender==Network.connections[0]&&GetComponent<NetworkView>().isMine)Revive();
     }
+    bool respawning;
     public void Revive(){
-        if(!localView||returning>Time.time)return;
+        if(!localView||respawning||returning>Time.time)return;
+        respawning=true;
         if(!captured)captured=Resources.Load<Texture2D>("Perfil/Caught");
         returning=Time.time+2.5f;
         StartCoroutine(ReturnToSpawn());
@@ -248,7 +250,7 @@ public class Player : MonoBehaviour
         if(active)cc.enabled=true;
         if(motor){motor.movement.velocity=Vector3.zero;motor.enabled=run;}
         if(drive)drive.enabled=walk;
-        Debug.Log("Respawned in current room");
+        respawning=false;Debug.Log("Respawned in current room");
     }
     void OnGUI(){
         if(counter==this&&pickups!=null&&pickups.Length>0){
